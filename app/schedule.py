@@ -291,6 +291,23 @@ def record_attendance(student_nim, schedule, window_status):
             "message": "Gagal menyimpan absensi ke database."
         }
 
+def auto_attendance_on_face_login(student_nim):
+    """Mencatat presensi otomatis untuk kelas yang sedang membuka presensi (login wajah)."""
+
+    now = datetime.now(WIB).replace(tzinfo=None)
+    results = []
+
+    for schedule in get_schedules():
+        window_status = get_schedule_status(schedule, now)
+
+        if window_status in ["ABSEN", "TERLAMBAT"]:
+            result = record_attendance(student_nim, schedule, window_status)
+            result["course"] = schedule.get("course")
+            results.append(result)
+
+    return results
+
+
 def process_face_attendance(student_nim, schedule_id=None):
     """Memproses presensi berdasarkan NIM dan hasil pengenalan wajah."""
 
@@ -345,6 +362,37 @@ def process_face_attendance(student_nim, schedule_id=None):
 
 
 
+def get_last_class_date(day, today):
+    """Tanggal pertemuan terakhir (hari ini atau sebelumnya) untuk hari kuliah tertentu."""
+
+    return today - timedelta(days=(today.weekday() - int(day)) % 7)
+
+
+def get_recent_cancellations(start_date, end_date):
+    """Set (schedule_id, class_date) kelas yang dibatalkan dalam rentang tanggal."""
+
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT schedule_id, class_date
+                    FROM class_cancellations
+                    WHERE class_date BETWEEN %s AND %s
+                    """,
+                    (start_date, end_date)
+                )
+
+                return {
+                    (row["schedule_id"], row["class_date"])
+                    for row in cursor.fetchall()
+                }
+
+    except Exception as e:
+        print("ERROR GET RECENT CANCELLATIONS:", repr(e))
+        return set()
+
+
 def get_dashboard_data(student_nim):
     """Mengambil jadwal dan riwayat presensi dashboard."""
 
@@ -352,7 +400,10 @@ def get_dashboard_data(student_nim):
     today = now.date()
 
     dashboard_data = []
-    cancelled_ids = get_cancelled_ids(today)
+    cancelled = get_recent_cancellations(
+        today - timedelta(days=6),
+        today
+    )
 
     try:
         conn = get_db_connection()
@@ -376,11 +427,11 @@ def get_dashboard_data(student_nim):
                             WHERE nim = %s
                             LIMIT 1
                         )
-                        AND a.attendance_time::date = %s
+                        AND a.attendance_time::date BETWEEN %s AND %s
 
                     ORDER BY s.day ASC, s.start_time ASC
                     """,
-                    (student_nim, today)
+                    (student_nim, today - timedelta(days=6), today)
                 )
 
                 rows = cursor.fetchall()
@@ -412,8 +463,12 @@ def get_dashboard_data(student_nim):
                     now
                 )
 
-                if schedule["id"] in cancelled_ids:
+                class_date = get_last_class_date(schedule["day"], today)
+
+                if (schedule["id"], class_date) in cancelled:
                     dashboard_status = "DIBATALKAN"
+                elif class_date < today or dashboard_status == "DITUTUP":
+                    dashboard_status = "TIDAK HADIR"
 
                 attendance_time = None
 

@@ -275,9 +275,15 @@ async function captureFaceLogin() {
             setStatus(status, '\u2713 Login berhasil sebagai ' + data.name + ' | FaceNet Score: ' + score);
             setButton(button, 'BERHASIL', true);
 
+            const absenLines = (data.attendance || [])
+                .filter((a) => a.success && a.attended)
+                .map((a) => (a.already_attended ? 'Sudah absen: ' : 'Absen otomatis: ')
+                    + a.course + ' (' + (a.status === 'TERLAMBAT' ? 'terlambat' : 'hadir') + ')');
+
             showSuccessPopup({
                 title: 'Login Berhasil!',
-                message: 'Selamat datang, ' + data.name,
+                message: 'Selamat datang, ' + data.name
+                    + (absenLines.length ? '\n' + absenLines.join('\n') : ''),
                 score
             });
 
@@ -315,7 +321,7 @@ function scheduleActionHtml(schedule) {
         const time = schedule.attendance_time
             ? '<small>' + escapeHtml(schedule.attendance_time) + '</small>'
             : '';
-        return '<div class="attendance-success' + (isLate ? ' attendance-late' : '') + '">\u2713 SUDAH ABSEN ' + time + '</div>';
+        return '<div class="attendance-success' + (isLate ? ' attendance-late' : '') + '">\u2713 ' + (isLate ? 'SUDAH ABSEN TERLAMBAT' : 'SUDAH ABSEN') + ' ' + time + '</div>';
     }
 
     if (STATUS_OPEN.includes(status)) {
@@ -324,6 +330,10 @@ function scheduleActionHtml(schedule) {
 
     if (STATUS_LATE.includes(status)) {
         return '<button class="attendance-button attendance-late" onclick="openAttendance(' + Number(schedule.id) + ')">ABSEN TERLAMBAT</button>';
+    }
+
+    if (status === 'TIDAK HADIR') {
+        return '<div class="attendance-disabled attendance-absent">TIDAK HADIR</div>';
     }
 
     return '<div class="attendance-disabled">' + escapeHtml(status) + '</div>';

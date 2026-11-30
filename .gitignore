@@ -18,6 +18,8 @@ dataset_pengujian/
 dataset_pemilah/
 dataset_face_augmented/
 hasil_metrik/
+locustfile.py
+info.json
 
 *.sql
 *.csv

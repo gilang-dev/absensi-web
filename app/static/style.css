@@ -879,6 +879,28 @@ body {
     color: #64748b;
 }
 
+/* Sudah absen tapi terlambat: kuning */
+.attendance-success.attendance-late,
+#scheduleContainer .attendance-success.attendance-late,
+#schedulePageContainer .attendance-success.attendance-late {
+    border: 1px solid rgba(234,179,8,.35);
+    background: rgba(234,179,8,.12);
+    color: #facc15;
+}
+
+.attendance-success.attendance-late small {
+    color: #fde68a;
+}
+
+/* Tidak absen pada pertemuan terakhir: merah */
+.attendance-disabled.attendance-absent,
+#scheduleContainer .attendance-disabled.attendance-absent,
+#schedulePageContainer .attendance-disabled.attendance-absent {
+    border: 1px solid rgba(239,68,68,.35);
+    background: rgba(239,68,68,.15);
+    color: #f87171;
+}
+
 
 /* =========================================================
    INTERNAL PAGES

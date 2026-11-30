@@ -15,7 +15,11 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.face.detector import detect_face
 from app.face.recognizer import recognize_face
-from app.schedule import process_face_attendance, get_dashboard_data
+from app.schedule import (
+    process_face_attendance,
+    get_dashboard_data,
+    auto_attendance_on_face_login
+)
 from app.db import get_db_connection
 from app.lecturer import router as lecturer_router, try_lecturer_login
 
@@ -443,6 +447,18 @@ async def face_login(
     print("Face Name  :", face_name)
     print("Recognized :", recognized_name)
 
+    # ========================================================
+    # 12. ABSEN OTOMATIS (khusus login dengan wajah)
+    # ========================================================
+
+    try:
+        auto_attendance = auto_attendance_on_face_login(student_nim)
+    except Exception as e:
+        print("ERROR AUTO ATTENDANCE:", repr(e))
+        auto_attendance = []
+
+    print("Auto absen :", auto_attendance)
+
     print("=" * 60)
 
 
@@ -464,6 +480,9 @@ async def face_login(
 
         "face_name":
             face_name,
+
+        "attendance":
+            auto_attendance,
 
         "recognition":
             result,
